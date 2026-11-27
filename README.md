@@ -1,160 +1,162 @@
 # Ferretería SaaS
 
-**Sistema web multi-tenant para ferreterías argentinas**: venta en mostrador, stock, actualización de precios desde las listas de los proveedores y factura electrónica con ARCA (ex AFIP).
+**Multi-tenant web system for Argentine hardware stores**: counter sales, stock, supplier price-list updates and electronic invoicing with ARCA (the Argentine tax authority, formerly AFIP).
 
-[**Probar la demo →**](https://frontend-production-c14f.up.railway.app/login)
+[**Try the live demo →**](https://frontend-production-c14f.up.railway.app/login)
 
-> El código es privado: es un producto que planeo comercializar. Este repositorio explica qué hace, cómo está construido y qué problemas resolví. Si querés ver el código, lo recorro con vos en una entrevista.
+> The source code is private: this is a product I plan to commercialize. This repository explains what it does, how it is built and which problems I solved. I'm happy to walk through the code in an interview.
 
 ---
 
-## Probalo
+## Try it
 
-Entrá a **https://frontend-production-c14f.up.railway.app/login** con:
+Open **https://frontend-production-c14f.up.railway.app/login** and sign in with:
 
-| Rol | Email | Contraseña |
+| Role | Email | Password |
 |---|---|---|
-| Dueño | `Demo@prueba.test` | `demo1234` |
+| Owner | `Demo@prueba.test` | `demo1234` |
 
-Es una cuenta de demo con datos inventados (60 artículos, 4 clientes, ventas de ejemplo y la caja abierta), compartida con otras personas que prueben al mismo tiempo. La facturación con ARCA está apagada: las ventas se cobran sin factura. No cargues datos reales.
+This is a demo account with made-up data (60 articles, 4 customers, sample sales and an open cash drawer), shared with anyone else trying it at the same time. ARCA invoicing is switched off: sales are charged without an invoice. Please don't enter real data.
 
-**Qué conviene mirar**
-- La **importación de una lista de precios** (Artículos → Importar): es el corazón del sistema.
-- **Vender y facturar** con el teclado, como en un mostrador real.
-- **Caja**, **cuenta corriente** de clientes y **reportes**.
+> The interface is in Spanish (the product targets Argentine hardware stores).
 
----
-
-## Capturas
-
-**Mostrador: venta en curso, con cliente y ticket**
-![Mostrador con una venta en curso](docs/img/04-mostrador-venta.png)
-
-**Importar una lista de precios: vista previa antes de aplicar**
-![Vista previa de la importación de una lista de precios](docs/img/03-importar-lista-precios.png)
-
-| Artículos | Caja |
-|---|---|
-| ![Listado de artículos](docs/img/02-articulos.png) | ![Caja abierta con movimientos](docs/img/05-caja.png) |
-
-| Clientes y cuenta corriente | Ventas |
-|---|---|
-| ![Clientes con saldo y límite](docs/img/06-clientes-cuenta-corriente.png) | ![Listado de ventas](docs/img/08-ventas.png) |
-
-| Reportes | Mostrador en el celular |
-|---|---|
-| ![Reporte resumen de ventas](docs/img/07-reportes.png) | ![Mostrador en pantalla de celular](docs/img/09-mostrador-movil.png) |
+**What to look at**
+- **Importing a price list** (Artículos → Importar lista): the core of the system.
+- **Selling and invoicing** with the keyboard, like a real counter.
+- **Cash drawer**, customer **accounts receivable** and **reports**.
 
 ---
 
-## Qué problema resuelve
+## Screenshots
 
-Una ferretería maneja miles de artículos, y los proveedores mandan sus precios en planillas o PDFs de cientos de páginas. Actualizar todo a mano es inviable, y facturar con ARCA suele ser una pelea con certificados y errores crípticos.
+**Counter: a sale in progress, with customer and ticket**
+![Counter with a sale in progress](docs/img/04-mostrador-venta.png)
 
-El sistema apunta a tres cosas, que fijé como criterios de éxito antes de escribir código:
-- Una venta con factura en **menos de 15 segundos** desde el primer escaneo.
-- Importar y aplicar una lista de **5.000 artículos en menos de 2 minutos**.
-- Que una ferretería real lo use todos los días durante un mes.
+**Importing a price list: preview before applying**
+![Price-list import preview](docs/img/03-importar-lista-precios.png)
 
-La especificación nació de entrevistas con ferreteros: de ahí salió una hoja de preguntas que decide qué entra al MVP y qué no.
+| Articles | Cash drawer |
+|---|---|
+| ![Article list](docs/img/02-articulos.png) | ![Open cash drawer with movements](docs/img/05-caja.png) |
 
-## Qué hace
+| Customers and accounts receivable | Sales |
+|---|---|
+| ![Customers with balance and credit limit](docs/img/06-clientes-cuenta-corriente.png) | ![Sales list](docs/img/08-ventas.png) |
 
-Definí 17 casos de uso, repartidos entre dos roles:
-
-**Dueño**
-- Configurar la ferretería: datos fiscales, punto de venta y certificado de ARCA.
-- Gestionar usuarios y artículos: cadena costo → margen → IVA, redondeos, historial de precios y ofertas.
-- **Importar listas de precios** de proveedores (Excel, CSV o PDF) con vista previa antes de aplicar.
-- Actualizar precios de forma masiva.
-- Anular ventas con nota de crédito, controlar stock, registrar compras y consultar y reimprimir ventas.
-- Cobranza de cuentas corrientes, reportes de ventas y menú personalizable.
-
-**Vendedor**
-- Buscar artículos por código de barras (escáner o cámara) o con el teclado.
-- Vender y facturar con pagos mezclados, cuenta corriente, presupuestos y remitos. La factura sale imprimible con QR.
-- Abrir y cerrar caja.
-
-**Super admin de la plataforma**
-- Alta y administración de ferreterías, con segundo factor (TOTP) para entrar.
+| Reports | Counter on mobile |
+|---|---|
+| ![Sales summary report](docs/img/07-reportes.png) | ![Counter on a phone screen](docs/img/09-mostrador-movil.png) |
 
 ---
 
-## Cómo está hecho
+## The problem
+
+A hardware store handles thousands of articles, and suppliers send their prices in spreadsheets or PDFs hundreds of pages long. Updating everything by hand is unworkable, and invoicing with ARCA is often a fight with certificates and cryptic errors.
+
+The system aims at three things, which I set as success criteria before writing any code:
+- A sale with an invoice in **under 15 seconds** from the first scan.
+- Importing and applying a **5,000-article list in under 2 minutes**.
+- A real store using it every day for a month.
+
+The specification started from interviews with store owners: they produced a question sheet that decides what goes into the MVP and what doesn't.
+
+## What it does
+
+I defined 17 use cases, split between two roles:
+
+**Owner**
+- Configure the store: tax data, point of sale and ARCA certificate.
+- Manage users and articles: cost → margin → VAT chain, rounding, price history and offers.
+- **Import supplier price lists** (Excel, CSV or PDF) with a preview before applying.
+- Bulk price updates.
+- Void sales with a credit note, control stock, record purchases, and look up and reprint sales.
+- Accounts receivable collection, sales reports and a customizable menu.
+
+**Salesperson**
+- Look up articles by barcode (scanner or camera) or with the keyboard.
+- Sell and invoice with mixed payments, customer accounts, quotes and delivery notes. The invoice is printable with a QR code.
+- Open and close the cash drawer.
+
+**Platform super admin**
+- Create and manage stores, with a second factor (TOTP) to sign in.
+
+---
+
+## How it is built
 
 ```mermaid
 flowchart LR
-  U[Navegador<br/>Angular] --> C[Caddy<br/>proxy /api]
+  U[Browser<br/>Angular] --> C[Caddy<br/>/api proxy]
   C --> B[Backend<br/>Spring Boot]
   B --> DB[(MySQL 8.4<br/>Flyway)]
-  B -->|solo el módulo facturación| W[ARCA<br/>WSAA + WSFEv1]
-  B -.-> S[Simulador de ARCA<br/>interno]
+  B -->|billing module only| W[ARCA<br/>WSAA + WSFEv1]
+  B -.-> S[Built-in ARCA<br/>simulator]
 ```
 
-| Capa | Tecnología |
+| Layer | Technology |
 |---|---|
 | Frontend | Angular, TypeScript, RxJS |
 | Backend | Java 17, Spring Boot, JPA/Hibernate, Maven, JWT |
-| Base de datos | MySQL 8.4 con migraciones Flyway |
-| Calidad | JUnit 5, Mockito, Testcontainers, ArchUnit, Karma |
-| Deploy | Railway (3 servicios), Docker, Caddy |
+| Database | MySQL 8.4 with Flyway migrations |
+| Quality | JUnit 5, Mockito, Testcontainers, ArchUnit, Karma |
+| Deploy | Railway (3 services), Docker, Caddy |
 
-Es un **monolito modular**: un módulo por área del negocio (catálogo, ventas, stock, clientes, compras, facturación, etc.) con límites verificados por tests de arquitectura.
+It is a **modular monolith**: one module per business area (catalog, sales, stock, customers, purchasing, billing, etc.) with boundaries enforced by architecture tests.
 
-**Números del proyecto**
-- ~1.070 commits desde octubre de 2026.
-- 49 migraciones de base de datos, 37 controladores.
-- ~510 clases de test en el backend y ~200 specs en el frontend.
-- 28 documentos de especificación y más de 100 documentos de trabajo por funcionalidad.
-
----
-
-## Decisiones técnicas y problemas que resolví
-
-### 1. Leer listas de precios en PDF
-Los proveedores mandan PDFs de más de 150 páginas, sin estructura. Reconstruyo la tabla a partir de la posición de las palabras: infiero las columnas por los espacios verticales compartidos, ignoro los encabezados repetidos en cada página y exijo una columna de moneda cuando hay importes en dólares, en vez de adivinar. Los PDFs escaneados o con contraseña se rechazan con un mensaje claro. Lo validé con listas reales de 4.139 y 1.167 artículos.
-
-### 2. Archivos hostiles: el parser no puede tumbar el servidor
-Un archivo subido es input no confiable. El PDF se lee en una **JVM hija aparte** con memoria, tiempo y cantidad de palabras acotados, con prioridad baja de CPU y de a un archivo por vez, para que un PDF malicioso no deje sin servicio al resto de las ferreterías. Las planillas Excel se leen por eventos y con topes de columnas y celdas, a partir de una revisión de seguridad.
-
-### 3. Facturación electrónica sin reenviar a ciegas
-La integración con ARCA (WSAA para el token, WSFEv1 para el CAE) arma el XML a mano y firma con CMS. Lo difícil es la corrección:
-- Cada intento se guarda **antes** de llamar a ARCA. Si hay un timeout o un error 5xx, la factura queda "en verificación" y se resuelve consultando el último comprobante autorizado, nunca reenviando a ciegas.
-- Los números se asignan por serie (ferretería, ambiente, punto de venta, tipo) con turnos en base de datos.
-- Hay un corte de circuito por ferretería y reintentos con espera creciente.
-- El IVA se calcula por alícuota de la factura completa, porque sumar renglón por renglón rompe la tolerancia que valida ARCA.
-
-### 4. Un simulador de ARCA propio
-Para desarrollar y demostrar sin certificados reales, escribí un **simulador de ARCA** que replica las validaciones del manual del servicio, valida el XML contra los esquemas oficiales y verifica la firma. Usa el mismo cliente que el real, solo cambia el transporte. Lo simulado nunca se hace pasar por fiscal: sale con letra X y la leyenda "documento no válido como factura", y es imposible que llegue al ARCA real.
-
-### 5. Aislamiento entre ferreterías en tres capas
-- **Código**: reglas de ArchUnit que prohíben consultas sin filtrar por ferretería.
-- **Repositorios**: acceso siempre acotado al tenant que sale del token.
-- **Base de datos**: todas las claves foráneas de negocio son compuestas con el id de la ferretería, y un test falla si una migración agrega una clave simple.
-
-Un test de integración con dos ferreterías confirma que leer datos de la otra devuelve 404.
-
-### 6. Secretos y certificados
-Las claves privadas de los certificados se guardan cifradas (AES-256-GCM), ligadas a su ferretería y propósito, con rotación de clave maestra sin recifrar todo. El super admin entra con segundo factor. El login tiene límite de intentos.
-
-### 7. Probar la imagen de producción, no solo el código
-Un perfil de tests construye el Dockerfile real, lo levanta contra una base vacía en modo producción y verifica salud, zona horaria, alta del super admin, lectura de PDF desde el jar, generación de un pedido de certificado, conexión contra el simulador y un **apagado ordenado**. El drenaje de 70 segundos de cada deploy está cubierto por un test que falla si alguna espera cambia.
-
-### 8. Cuenta corriente como libro contable
-Los movimientos son inmutables, con saldo cacheado protegido por restricciones de la base de datos, imputaciones explícitas y orden fijo de bloqueos entre venta, cobranza y anulación para evitar deadlocks. Cada comprobante guarda una copia de los precios al momento de la venta, así que una factura vieja nunca cambia.
+**Project numbers**
+- ~1,070 commits since October 2026.
+- 49 database migrations, 37 controllers.
+- ~510 test classes on the backend and ~200 specs on the frontend.
+- 28 specification documents and 100+ working documents, one per feature.
 
 ---
 
-## Estado
+## Technical decisions and problems I solved
 
-Versión MVP en desarrollo, con demo online. Lo diseñé y desarrollé de punta a punta: relevamiento y especificación, backend, frontend, integración con ARCA, base de datos, tests y deploy.
+### 1. Reading supplier price lists in PDF
+Suppliers send PDFs of 150+ pages with no structure. I rebuild the table from the position of the words: I infer the columns from the shared vertical gaps, ignore the headers repeated on every page, and require a currency column when there are amounts in dollars instead of guessing. Scanned or password-protected PDFs are rejected with a clear message. I validated it with real lists of 4,139 and 1,167 articles.
 
-Trabajo con asistentes de código bajo reglas estrictas: especificación antes de código, tests como puerta de entrada y revisión de seguridad. El criterio, la arquitectura y la revisión son míos.
+### 2. Hostile files: the parser can't take the server down
+An uploaded file is untrusted input. The PDF is read in a **separate child JVM** with bounded memory, time and word count, low CPU priority and one file at a time, so a malicious PDF can't starve the other stores. Excel sheets are read in a streaming fashion with caps on columns and cells, following a security review.
 
-## Contacto
+### 3. Electronic invoicing without blind re-sends
+The ARCA integration (WSAA for the token, WSFEv1 for the CAE authorization code) builds the XML by hand and signs it with CMS. The hard part is correctness:
+- Every attempt is saved **before** calling ARCA. If there is a timeout or a 5xx error, the invoice is left "under verification" and resolved by querying the last authorized document, never by re-sending blindly.
+- Numbers are assigned per series (store, environment, point of sale, type) with database-level turns.
+- There is a per-store circuit breaker and retries with increasing waits.
+- VAT is computed per rate over the whole invoice, because summing line by line breaks the tolerance ARCA validates.
+
+### 4. My own ARCA simulator
+To develop and demo without real certificates, I wrote an **ARCA simulator** that replicates the validations in the service manual, validates the XML against the official schemas and verifies the signature. It uses the same client as the real thing; only the transport changes. Simulated output never passes as fiscal: it is issued with letter X and the legend "document not valid as an invoice", and it can't reach the real ARCA.
+
+### 5. Isolation between stores in three layers
+- **Code**: ArchUnit rules that forbid queries not filtered by store.
+- **Repositories**: access is always scoped to the tenant that comes from the token.
+- **Database**: all business foreign keys are composite with the store id, and a test fails if a migration adds a plain key.
+
+An integration test with two stores confirms that reading the other store's data returns 404.
+
+### 6. Secrets and certificates
+Certificate private keys are stored encrypted (AES-256-GCM), bound to their store and purpose, with master-key rotation without re-encrypting everything. The super admin signs in with a second factor. Login attempts are rate limited.
+
+### 7. Testing the production image, not just the code
+A test profile builds the real Dockerfile, boots it against an empty database in production mode and checks health, time zone, super-admin enrollment, PDF reading from the jar, certificate-request generation, the connection to the simulator and a **graceful shutdown**. The 70-second drain on every deploy is covered by a test that fails if any wait changes.
+
+### 8. Accounts receivable as an accounting ledger
+Movements are immutable, with a cached balance protected by database constraints, explicit allocations and a fixed locking order across sale, collection and voiding to avoid deadlocks. Each document keeps a copy of the prices at the time of sale, so an old invoice never changes.
+
+---
+
+## Status
+
+MVP version in development, with an online demo. I designed and built it end to end: field research and specification, backend, frontend, ARCA integration, database, tests and deploy.
+
+I work with coding assistants under strict rules: specification before code, tests as the entry gate and security review. The judgment, the architecture and the review are mine.
+
+## Contact
 
 **Luca Mariño** · [GitHub](https://github.com/luca884)
 
 ---
 
-© Luca Mariño. Todos los derechos reservados: este repositorio es solo una vitrina y no incluye código fuente.
+© Luca Mariño. All rights reserved: this repository is a showcase only and does not include source code.
